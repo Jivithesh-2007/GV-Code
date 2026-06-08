@@ -1,0 +1,6 @@
+{
+  "name": "gv-code-sample",
+  "version": "1.0.0",
+  "description": "Sample project for GV-Code IDE",
+  "main": "index.js"
+}

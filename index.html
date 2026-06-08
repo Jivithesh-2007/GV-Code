@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:;" />
+  <title>GV-Code</title>
+  <link rel="stylesheet" href="src/styles/main.css" />
+  <link rel="stylesheet" href="src/styles/themes.css" />
+  <link rel="stylesheet" href="src/styles/components.css" />
+  <link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css" />
+  <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+</head>
+<body>
+  <!-- Welcome Screen -->
+  <div id="welcome-screen" class="welcome-screen">
+    <div class="welcome-glass">
+      <div class="welcome-logo">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <rect width="64" height="64" rx="14" fill="url(#logoGrad)"/>
+          <path d="M18 44L28 20L34 32L40 20L50 44" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="64" y2="64">
+              <stop stop-color="#6366f1"/>
+              <stop offset="1" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <h1>GV-Code</h1>
+        <p class="tagline">Code Faster. Build Smarter.</p>
+      </div>
+      <div class="welcome-actions">
+        <button id="btn-open-folder" class="btn btn-primary">
+          <span class="icon">📂</span> Open Folder
+        </button>
+        <button id="btn-new-file" class="btn btn-secondary">
+          <span class="icon">📄</span> New File
+        </button>
+      </div>
+      <div class="welcome-recent" id="welcome-recent">
+        <h3>Recent Projects</h3>
+        <ul id="recent-list"></ul>
+      </div>
+      <div class="welcome-footer">
+        <span>GV-Code v1.0.0</span>
+        <span>Inspired by VS Code · Cursor · JetBrains</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main IDE Layout -->
+  <div id="app" class="app hidden">
+    <!-- Title Bar (macOS style) -->
+    <header class="titlebar">
+      <div class="titlebar-drag"></div>
+      <span class="titlebar-title">GV-Code</span>
+    </header>
+
+    <div class="workspace">
+      <!-- Activity Bar -->
+      <nav class="activity-bar" id="activity-bar">
+        <button class="activity-item active" data-panel="explorer" title="Explorer (Ctrl+Shift+E)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h8l2 2h8v12H3V5z"/></svg>
+        </button>
+        <button class="activity-item" data-panel="search" title="Search (Ctrl+Shift+F)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C8.01 14 6 11.99 6 9.5S8.01 5 10.5 5 15 7.01 15 9.5 12.99 14 10.5 14z"/></svg>
+        </button>
+        <button class="activity-item" data-panel="git" title="Source Control">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+        </button>
+        <button class="activity-item" data-panel="extensions" title="Extensions">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-2 .9-2 2v4H.5C-.33 11 .67 12 1.5 12H2v4c0 1.1.9 2 2 2h4v1.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V18h4c1.1 0 2-.9 2-2v-4h1.5c.83 0 1.5-.67 1.5-1.5S21.33 11 20.5 11z"/></svg>
+        </button>
+        <button class="activity-item" data-panel="ai" title="AI Assistant">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a2 2 0 012 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 017 7h1a1 1 0 011 1v3a1 1 0 01-1 1h-1.07A7.001 7.001 0 0112 22a7.001 7.001 0 01-6.93-6H4a1 1 0 01-1-1v-3a1 1 0 011-1h1a7 7 0 017-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 012-2z"/></svg>
+        </button>
+        <div class="activity-spacer"></div>
+        <button class="activity-item" data-panel="settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81a.488.488 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        </button>
+      </nav>
+
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <span class="sidebar-title" id="sidebar-title">EXPLORER</span>
+          <div class="sidebar-actions">
+            <button id="btn-new-sidebar-file" title="New File">+</button>
+            <button id="btn-new-sidebar-folder" title="New Folder">📁+</button>
+            <button id="btn-refresh-tree" title="Refresh">↻</button>
+          </div>
+        </div>
+        <div class="sidebar-content" id="sidebar-content"></div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Tab Bar -->
+        <div class="tab-bar" id="tab-bar">
+          <div class="tabs" id="tabs"></div>
+          <div class="tab-actions">
+            <button id="btn-split-editor" title="Split Editor">⬒</button>
+          </div>
+        </div>
+
+        <!-- Editor Area -->
+        <div class="editor-area" id="editor-area">
+          <div id="monaco-container" class="monaco-container"></div>
+          <div id="editor-empty" class="editor-empty">
+            <div class="editor-empty-content">
+              <svg width="80" height="80" viewBox="0 0 64 64" fill="none" opacity="0.3">
+                <rect width="64" height="64" rx="14" fill="#6366f1"/>
+                <path d="M18 44L28 20L34 32L40 20L50 44" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <p>Open a file to start editing</p>
+              <kbd>Ctrl+P</kbd> Quick Open
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Panel -->
+        <div class="bottom-panel hidden" id="bottom-panel">
+          <div class="panel-header">
+            <div class="panel-tabs">
+              <button class="panel-tab active" data-panel="terminal">Terminal</button>
+              <button class="panel-tab" data-panel="problems">Problems</button>
+              <button class="panel-tab" data-panel="output">Output</button>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-new-terminal" title="New Terminal">+</button>
+              <button id="btn-clear-terminal" title="Clear">🗑</button>
+              <button id="btn-close-panel" title="Close Panel">✕</button>
+            </div>
+          </div>
+          <div class="panel-content">
+            <div class="panel-view active" id="panel-terminal">
+              <div class="terminal-tabs" id="terminal-tabs"></div>
+              <div class="terminal-container" id="terminal-container"></div>
+            </div>
+            <div class="panel-view" id="panel-problems">
+              <div class="empty-state">No problems detected</div>
+            </div>
+            <div class="panel-view" id="panel-output">
+              <div class="output-log" id="output-log"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- AI Side Panel -->
+      <aside class="ai-panel hidden" id="ai-panel">
+        <div class="ai-panel-header">
+          <span>AI Assistant</span>
+          <button id="btn-close-ai" class="btn-icon">✕</button>
+        </div>
+        <div class="ai-chat" id="ai-chat"></div>
+        <div class="ai-quick-actions">
+          <button class="ai-action" data-action="explain">Explain</button>
+          <button class="ai-action" data-action="fix">Fix Bugs</button>
+          <button class="ai-action" data-action="refactor">Refactor</button>
+          <button class="ai-action" data-action="generate">Generate</button>
+        </div>
+        <div class="ai-input-area">
+          <textarea id="ai-input" placeholder="Ask AI anything about your code…" rows="2"></textarea>
+          <button id="btn-ai-send" class="btn btn-primary btn-sm">Send</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Status Bar -->
+    <footer class="status-bar" id="status-bar">
+      <div class="status-left">
+        <span class="status-item" id="status-branch">⎇ main</span>
+        <span class="status-item" id="status-errors">✕ 0</span>
+        <span class="status-item" id="status-warnings">⚠ 0</span>
+      </div>
+      <div class="status-right">
+        <span class="status-item clickable" id="status-language">Plain Text</span>
+        <span class="status-item" id="status-encoding">UTF-8</span>
+        <span class="status-item" id="status-indent">Spaces: 2</span>
+        <span class="status-item clickable" id="status-zoom">100%</span>
+        <span class="status-item" id="status-cursor">Ln 1, Col 1</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Command Palette -->
+  <div class="command-palette-overlay hidden" id="command-palette-overlay">
+    <div class="command-palette">
+      <input type="text" id="command-palette-input" placeholder="Type a command or search…" autocomplete="off" />
+      <ul class="command-list" id="command-list"></ul>
+    </div>
+  </div>
+
+  <!-- Context Menu -->
+  <div class="context-menu hidden" id="context-menu"></div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="src/renderer.js"></script>
+</body>
+</html>

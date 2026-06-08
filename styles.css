@@ -1,0 +1,4 @@
+/* GV-Code — Root stylesheet entry point */
+@import url('./src/styles/main.css');
+@import url('./src/styles/themes.css');
+@import url('./src/styles/components.css');
